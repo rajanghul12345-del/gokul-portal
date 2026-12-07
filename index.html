@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ગોકુલ રેસ્ટોરન્ટ - લાઇવ વેબ પોર્ટલ</title>
 <style>
-:root{--bg:#f4f6f9;--card:#fff;--primary:#1b5e20;--pl:#e8f5e9;--accent:#ef6c00;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb;--danger:#c62828}
+:root{--bg:#faf6f1;--card:#fffdfa;--primary:#b9651f;--pl:#fbeedd;--accent:#d98a3d;--text:#3b3330;--muted:#7a6e66;--border:#eadfd3;--danger:#b3433a}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Noto Sans Gujarati",sans-serif}
 body{background:var(--bg);color:var(--text);padding-bottom:40px}
 #login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -14,27 +14,27 @@ body{background:var(--bg);color:var(--text);padding-bottom:40px}
 .login-box p{color:var(--muted);font-size:.9rem;margin-bottom:18px}
 .field{margin-bottom:14px}
 .field label,.lbl{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px}
-input,select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem}
+input,select{width:100%;padding:10px 12px;border:1px solid #d9cbbb;border-radius:8px;font-size:.95rem;background:#fff;color:var(--text)}
 button{cursor:pointer;border:none;border-radius:8px;padding:10px 14px;font-size:.92rem;font-weight:600}
 .btn-primary{background:var(--primary);color:#fff;width:100%}
 .btn-accent{background:var(--accent);color:#fff}
-.btn-outline{background:#fff;border:1px solid #cbd5e1;color:var(--text)}
+.btn-outline{background:#fff;border:1px solid #d9cbbb;color:var(--text)}
 .btn-danger{background:var(--danger);color:#fff}
 .btn-sm{padding:6px 10px;font-size:.82rem}
 .error-msg{color:var(--danger);font-size:.85rem;margin-top:8px;min-height:18px}
 #app-screen{display:none}
 header{background:var(--primary);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:20}
 .brand{font-size:1.1rem;font-weight:700}
-.sync-badge{background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px;font-size:.78rem}
+.sync-badge{background:rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-size:.78rem}
 .nav-tabs{display:flex;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto}
-.tab-btn{background:#f1f5f9;color:var(--text);padding:8px 14px;border-radius:8px;white-space:nowrap;font-size:.88rem}
+.tab-btn{background:#f3ebe2;color:var(--text);padding:8px 14px;border-radius:8px;white-space:nowrap;font-size:.88rem}
 .tab-btn.active{background:var(--primary);color:#fff}
 .container{max-width:1100px;margin:14px auto;padding:0 14px}
 .section{display:none}.section.active{display:block}
 .tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .table-card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer}
-.table-card.active-order{border-color:var(--accent);background:#fff8f1}
-.table-card.selected{box-shadow:0 0 0 3px rgba(27,94,32,.22);border-color:var(--primary)}
+.table-card.active-order{border-color:var(--accent);background:#fdf3e7}
+.table-card.selected{box-shadow:0 0 0 3px rgba(185,101,31,.18);border-color:var(--primary)}
 .table-title{font-weight:700;margin-bottom:4px}
 .table-sub{font-size:.82rem;color:var(--muted);margin-bottom:8px}
 .table-amt{font-weight:700;color:var(--primary)}
@@ -44,9 +44,9 @@ header{background:var(--primary);color:#fff;padding:12px 16px;display:flex;flex-
 .row>*{flex:1 1 150px}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.88rem}
 th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
-th{background:#f8fafc}
-.badge-served{background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
-.badge-pending{background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
+th{background:#f8f1e9}
+.badge-served{background:#e3f1df;color:#3d6b36;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
+.badge-pending{background:#fbeccb;color:#8a5a14;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .summary-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:2px dashed var(--border);font-weight:700}
 .cat-header{background:var(--pl);color:var(--primary);padding:7px 12px;border-radius:8px;font-weight:700;margin:14px 0 6px;font-size:.92rem}
@@ -89,6 +89,7 @@ th{background:#f8fafc}
       <div class="panel">
         <h3 id="selected-table-heading">ટેબલ ૧ - ઓર્ડર</h3>
         <div class="row">
+          <div><span class="lbl">કેટેગરી</span><select id="order-cat-select"></select></div>
           <div><span class="lbl">મેનુ આઇટમ</span><select id="order-item-select"></select></div>
           <div><span class="lbl">પ્રકાર</span>
             <select id="order-type-select"><option value="full">ફુલ (Full)</option><option value="half">હાફ (Half)</option></select></div>
@@ -114,15 +115,7 @@ th{background:#f8fafc}
       <div class="panel">
         <h3>નવી મેનુ આઇટમ ઉમેરો</h3>
         <div class="row">
-          <div><span class="lbl">કેટેગરી (૧ થી ૬ ક્રમ)</span>
-            <select id="menu-cat-select">
-              <option value="1">૧. ચા-નાસ્તો / સ્ટાર્ટર</option>
-              <option value="2">૨. પંજાબી શાક</option>
-              <option value="3">૩. રોટલી / પરાઠા / નાન</option>
-              <option value="4">૪. દાળ / ભાત / પુલાવ</option>
-              <option value="5">૫. ચાઈનીઝ</option>
-              <option value="6">૬. પીણાં / મીઠાઈ / અન્ય</option>
-            </select></div>
+          <div><span class="lbl">કેટેગરી (ક્રમ મુજબ)</span><select id="menu-cat-select"></select></div>
           <div><span class="lbl">આઇટમનું નામ</span><input type="text" id="menu-name-input" placeholder="દા.ત. પનીર ટિક્કા" /></div>
           <div><span class="lbl">હાફ ભાવ (₹)</span><input type="number" id="menu-half-input" placeholder="0" min="0" /></div>
           <div><span class="lbl">ફુલ ભાવ (₹)</span><input type="number" id="menu-full-input" placeholder="0" min="0" /></div>
@@ -186,9 +179,18 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// કેટેગરી અહીંથી જ બદલવી (ક્રમ મુજબ)
 const CATEGORIES = {
-  "1":"૧. ચા-નાસ્તો / સ્ટાર્ટર","2":"૨. પંજાબી શાક","3":"૩. રોટલી / પરાઠા / નાન",
-  "4":"૪. દાળ / ભાત / પુલાવ","5":"૫. ચાઈનીઝ","6":"૬. પીણાં / મીઠાઈ / અન્ય"
+  "1":"૧. સુપ",
+  "2":"૨. અધર ડીશ",
+  "3":"૩. ચાઈનીઝ રાઈસ",
+  "4":"૪. વેજ સબ્જી",
+  "5":"૫. પનીર સબ્જી",
+  "6":"૬. ચીઝ અને કાજુ",
+  "7":"૭. તંદુર આઈટમ",
+  "8":"૮. દાલ એન્ડ રાઈસ",
+  "9":"૯. ડ્રિંક્સ",
+  "10":"૧૦. સલાડ એન્ડ પાપડ"
 };
 const TABLES = [1,2,3,4,5,6,7,8].map(n => ({ id:"T"+n, name:"ટેબલ "+"૧૨૩૪૫૬૭૮"[n-1] }))
   .concat([{ id:"PARCEL", name:"પાર્સલ" }]);
@@ -200,10 +202,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const calcTotal = items => items.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
 const saveItems = (items) => setDoc(doc(db, "tableOrders", selectedTableId), { items });
+const catOptions = () => Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 
 const todayStr = localDate();
 $("exp-date-input").value = todayStr;
 $("month-filter-input").value = todayStr.slice(0, 7);
+$("menu-cat-select").innerHTML = catOptions();
+$("order-cat-select").innerHTML = `<option value="">બધી કેટેગરી</option>` + catOptions();
 
 // Auth
 $("btn-login").addEventListener("click", async () => {
@@ -291,8 +296,9 @@ function renderTablesGrid() {
 function renderMenuSelect() {
   const sel = $("order-item-select");
   const prev = sel.value;
+  const cat = $("order-cat-select").value;
   sel.innerHTML = `<option value="">-- આઇટમ પસંદ કરો --</option>`;
-  menuItems.forEach(m => {
+  menuItems.filter(m => !cat || String(m.cat) === cat).forEach(m => {
     const opt = document.createElement("option");
     opt.value = m.id;
     opt.textContent = `${m.name} (H: ₹${m.halfPrice || 0} / F: ₹${m.fullPrice || 0})`;
@@ -307,6 +313,7 @@ function syncPriceFromMenu() {
   if (!m) return;
   $("order-price-input").value = $("order-type-select").value === "half" ? (m.halfPrice || 0) : (m.fullPrice || 0);
 }
+$("order-cat-select").addEventListener("change", renderMenuSelect);
 $("order-item-select").addEventListener("change", syncPriceFromMenu);
 $("order-type-select").addEventListener("change", syncPriceFromMenu);
 
@@ -405,7 +412,7 @@ function renderMenuList() {
   Object.keys(CATEGORIES).forEach(catKey => {
     const list = menuItems.filter(m => String(m.cat) === catKey);
     if (!list.length) return;
- const h = document.createElement("div");
+    const h = document.createElement("div");
     h.className = "cat-header";
     h.textContent = CATEGORIES[catKey];
     container.appendChild(h);
