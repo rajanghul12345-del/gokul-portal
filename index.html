@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ગોકુલ રેસ્ટોરન્ટ - લાઇવ વેબ પોર્ટલ</title>
 <style>
-:root{--bg:#faf6f1;--card:#fffdfa;--primary:#b9651f;--pl:#fbeedd;--accent:#d98a3d;--text:#3b3330;--muted:#7a6e66;--border:#eadfd3;--danger:#b3433a}
+:root{--bg:#faf6f1;--card:#fffdfa;--primary:#b9651f;--pl:#fbeedd;--accent:#d98a3d;--text:#3b3330;--muted:#7a6e66;--border:#eadfd3;--danger:#b3433a;--ok:#3f8a4d}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Noto Sans Gujarati",sans-serif}
 body{background:var(--bg);color:var(--text);padding-bottom:40px}
 #login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -31,12 +31,15 @@ header{background:var(--primary);color:#fff;padding:12px 16px;display:flex;flex-
 .tab-btn.active{background:var(--primary);color:#fff}
 .container{max-width:1100px;margin:14px auto;padding:0 14px}
 .section{display:none}.section.active{display:block}
-.tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.table-card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer}
+.tables-grid,.parcel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.table-card,.parcel-card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer}
 .table-card.active-order{border-color:var(--accent);background:#fdf3e7}
 .table-card.selected{box-shadow:0 0 0 3px rgba(185,101,31,.18);border-color:var(--primary)}
+.parcel-card.unpaid{border-color:var(--danger);background:#fbeceb}
+.parcel-card.paid{border-color:var(--ok);background:#eaf5ec}
+.parcel-card.selected{box-shadow:0 0 0 3px rgba(59,51,48,.22)}
 .table-title{font-weight:700;margin-bottom:4px}
-.table-sub{font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.table-sub{font-size:.82rem;color:var(--muted);margin-bottom:6px}
 .table-amt{font-weight:700;color:var(--primary)}
 .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;overflow-x:auto}
 .panel h3{font-size:1rem;margin-bottom:12px;color:var(--primary)}
@@ -50,6 +53,10 @@ th{background:#f8f1e9}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .summary-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:2px dashed var(--border);font-weight:700}
 .cat-header{background:var(--pl);color:var(--primary);padding:7px 12px;border-radius:8px;font-weight:700;margin:14px 0 6px;font-size:.92rem}
+.pay-red{background:var(--danger);color:#fff;width:100%;padding:14px;font-size:1rem}
+.pay-green{background:var(--ok);color:#fff;width:100%;padding:14px;font-size:1rem}
+.chk{display:flex;align-items:center;gap:8px;font-size:.88rem;margin-bottom:10px}
+.chk input{width:auto}
 </style>
 </head>
 <body>
@@ -71,7 +78,7 @@ th{background:#f8f1e9}
   <header>
     <div class="brand">ગોકુલ રેસ્ટોરન્ટ પોર્ટલ</div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="sync-badge">લાઇવ કનેક્ટેડ</span>
+      <span class="sync-badge" id="sync-badge">લાઇવ કનેક્ટેડ</span>
       <button class="btn-outline btn-sm" id="btn-logout">લોગઆઉટ</button>
     </div>
   </header>
@@ -86,7 +93,9 @@ th{background:#f8f1e9}
   <div class="container">
     <div id="tables-tab" class="section active">
       <div class="tables-grid" id="tables-grid"></div>
-      <div class="panel">
+
+      <!-- ટેબલ ઓર્ડર -->
+      <div class="panel" id="order-panel">
         <h3 id="selected-table-heading">ટેબલ ૧ - ઓર્ડર</h3>
         <div class="row">
           <div><span class="lbl">કેટેગરી</span><select id="order-cat-select"></select></div>
@@ -106,6 +115,58 @@ th{background:#f8f1e9}
           <div class="actions">
             <button class="btn-outline btn-sm" id="btn-clear-table">ટેબલ ખાલી કરો</button>
             <button class="btn-primary btn-sm" id="btn-pay-bill" style="width:auto">Paid (બિલ સેટલ કરો)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- પાર્સલ વિભાગ -->
+      <div id="parcel-view" style="display:none">
+        <div class="panel">
+          <h3>🛍️ નવું પાર્સલ</h3>
+          <div class="row">
+            <div><span class="lbl">ગ્રાહકનું નામ / નોંધ</span><input type="text" id="np-name" placeholder="દા.ત. રમેશભાઈ" /></div>
+            <div><span class="lbl">એડવાન્સ (₹)</span><input type="number" id="np-adv" min="0" placeholder="0" /></div>
+            <div><button class="btn-accent" id="btn-new-parcel" style="width:100%">પાર્સલ બનાવો</button></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>પાર્સલ યાદી <span style="font-weight:400;color:var(--muted);font-size:.82rem">(લાલ = પેમેન્ટ બાકી, લીલું = Paid)</span></h3>
+          <label class="chk"><input type="checkbox" id="p-show-all" /> આપેલા પાર્સલ પણ બતાવો</label>
+          <div class="parcel-grid" id="parcel-list"></div>
+        </div>
+
+        <div class="panel" id="parcel-detail" style="display:none">
+          <h3 id="pd-heading">પાર્સલ</h3>
+          <div id="p-add-row">
+            <div class="row">
+              <div><span class="lbl">કેટેગરી</span><select id="p-cat-select"></select></div>
+              <div><span class="lbl">મેનુ આઇટમ</span><select id="p-item-select"></select></div>
+              <div><span class="lbl">પ્રકાર</span>
+                <select id="p-type-select"><option value="full">ફુલ (Full)</option><option value="half">હાફ (Half)</option></select></div>
+              <div><span class="lbl">ભાવ (₹)</span><input type="number" id="p-price-input" min="0" step="1" /></div>
+              <div><span class="lbl">નંગ (Qty)</span><input type="number" id="p-qty-input" value="1" min="1" step="1" /></div>
+              <div><button class="btn-accent" id="btn-p-add" style="width:100%">ઓર્ડર ઉમેરો</button></div>
+            </div>
+          </div>
+          <div id="p-locked-note" class="table-sub" style="display:none;margin-top:8px">Paid થયેલા પાર્સલમાં ફેરફાર માટે પહેલાં લીલા બટન પર ટેપ કરી Paid પાછું ખેંચો.</div>
+          <table>
+            <thead><tr><th>આઇટમ</th><th>હાફ/ફુલ</th><th>ભાવ</th><th>નંગ</th><th>કુલ</th><th>ક્રિયા</th></tr></thead>
+            <tbody id="p-items-tbody"></tbody>
+          </table>
+          <div class="summary-bar">
+            <div>કુલ બિલ: ₹<span id="p-total">0</span></div>
+            <div>એડવાન્સ: ₹<span id="p-adv-show">0</span></div>
+            <div>બાકી: ₹<span id="p-balance">0</span></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div><span class="lbl">એડવાન્સ બદલો (₹)</span><input type="number" id="p-adv-input" min="0" /></div>
+            <div><button class="btn-outline" id="btn-p-adv" style="width:100%">એડવાન્સ સાચવો</button></div>
+          </div>
+          <div style="margin-top:14px"><button class="pay-red" id="btn-p-pay">પેમેન્ટ</button></div>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn-outline btn-sm" id="btn-p-deliver">પાર્સલ આપી દીધું</button>
+            <button class="btn-danger btn-sm" id="btn-p-delete">પાર્સલ ડિલીટ</button>
           </div>
         </div>
       </div>
@@ -165,7 +226,7 @@ th{background:#f8f1e9}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, writeBatch, arrayUnion, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, arrayUnion, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCbSRubl7ClC6oXF-kvOi9ZhINh6cGdeiY",
@@ -181,34 +242,35 @@ const db = getFirestore(app);
 
 // કેટેગરી અહીંથી જ બદલવી (ક્રમ મુજબ)
 const CATEGORIES = {
-  "1":"૧. સુપ",
-  "2":"૨. અધર ડીશ",
-  "3":"૩. ચાઈનીઝ રાઈસ",
-  "4":"૪. વેજ સબ્જી",
-  "5":"૫. પનીર સબ્જી",
-  "6":"૬. ચીઝ અને કાજુ",
-  "7":"૭. તંદુર આઈટમ",
-  "8":"૮. દાલ એન્ડ રાઈસ",
-  "9":"૯. ડ્રિંક્સ",
-  "10":"૧૦. સલાડ એન્ડ પાપડ"
+  "1":"૧. સુપ","2":"૨. અધર ડીશ","3":"૩. ચાઈનીઝ રાઈસ","4":"૪. વેજ સબ્જી","5":"૫. પનીર સબ્જી",
+  "6":"૬. ચીઝ અને કાજુ","7":"૭. તંદુર આઈટમ","8":"૮. દાલ એન્ડ રાઈસ","9":"૯. ડ્રિંક્સ","10":"૧૦. સલાડ એન્ડ પાપડ"
 };
 const TABLES = [1,2,3,4,5,6,7,8].map(n => ({ id:"T"+n, name:"ટેબલ "+"૧૨૩૪૫૬૭૮"[n-1] }))
   .concat([{ id:"PARCEL", name:"પાર્સલ" }]);
 
-let selectedTableId = "T1", menuItems = [], tableOrdersMap = {}, expensesList = [], settledBills = [], unsubs = [];
+let selectedTableId = "T1", selectedParcelId = null;
+let menuItems = [], tableOrdersMap = {}, expensesList = [], settledBills = [], parcels = [], unsubs = [];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const calcTotal = items => items.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
+const calcTotal = items => (items || []).reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
 const saveItems = (items) => setDoc(doc(db, "tableOrders", selectedTableId), { items });
 const catOptions = () => Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+const dayName = d => d.toLocaleDateString("gu-IN", { weekday: "long" });
 
 const todayStr = localDate();
 $("exp-date-input").value = todayStr;
 $("month-filter-input").value = todayStr.slice(0, 7);
 $("menu-cat-select").innerHTML = catOptions();
 $("order-cat-select").innerHTML = `<option value="">બધી કેટેગરી</option>` + catOptions();
+$("p-cat-select").innerHTML = `<option value="">બધી કેટેગરી</option>` + catOptions();
+
+// નેટ સ્ટેટસ
+const setNet = () => $("sync-badge").textContent = navigator.onLine ? "લાઇવ કનેક્ટેડ" : "ઓફલાઇન";
+window.addEventListener("online", setNet);
+window.addEventListener("offline", setNet);
+setNet();
 
 // Auth
 $("btn-login").addEventListener("click", async () => {
@@ -260,12 +322,18 @@ function startLiveListeners() {
   unsubs.push(onSnapshot(collection(db, "menu"), snap => {
     menuItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     menuItems.sort((a, b) => Number(a.cat || 99) - Number(b.cat || 99) || (a.name || "").localeCompare(b.name || ""));
-    renderMenuSelect(); renderMenuList();
+    fillItemSelect("order-cat-select", "order-item-select", "order-type-select", "order-price-input");
+    fillItemSelect("p-cat-select", "p-item-select", "p-type-select", "p-price-input");
+    renderMenuList();
   }));
   unsubs.push(onSnapshot(collection(db, "tableOrders"), snap => {
     tableOrdersMap = {};
     snap.docs.forEach(d => { tableOrdersMap[d.id] = d.data().items || []; });
     renderTablesGrid(); renderCurrentTableOrders();
+  }));
+  unsubs.push(onSnapshot(query(collection(db, "parcels"), orderBy("createdAt", "asc")), snap => {
+    parcels = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderTablesGrid(); renderParcels();
   }));
   unsubs.push(onSnapshot(query(collection(db, "expenses"), orderBy("date", "desc")), snap => {
     expensesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -277,26 +345,38 @@ function startLiveListeners() {
   }));
 }
 
+// ટેબલ ગ્રીડ
 function renderTablesGrid() {
   const grid = $("tables-grid");
   grid.innerHTML = "";
   TABLES.forEach(t => {
-    const items = tableOrdersMap[t.id] || [];
-    const pending = items.filter(it => it.status !== "Served").length;
     const div = document.createElement("div");
-    div.className = `table-card ${items.length ? "active-order" : ""} ${selectedTableId === t.id ? "selected" : ""}`;
-    div.innerHTML = `<div class="table-title">${t.name}</div>
-      <div class="table-sub">${items.length ? `${items.length} આઇટમ (${pending} Pending)` : "ખાલી"}</div>
-      <div class="table-amt">₹${calcTotal(items)}</div>`;
-    div.onclick = () => { selectedTableId = t.id; renderTablesGrid(); renderCurrentTableOrders(); };
+    if (t.id === "PARCEL") {
+      const active = parcels.filter(p => !p.delivered);
+      const unpaid = active.filter(p => !p.paid);
+      const due = unpaid.reduce((s, p) => s + Math.max(calcTotal(p.items) - Number(p.advance || 0), 0), 0);
+      div.className = `table-card ${active.length ? "active-order" : ""} ${selectedTableId === t.id ? "selected" : ""}`;
+      div.innerHTML = `<div class="table-title">${t.name}</div>
+        <div class="table-sub">${active.length ? `${active.length} પાર્સલ (${unpaid.length} બાકી)` : "ખાલી"}</div>
+        <div class="table-amt">બાકી ₹${due}</div>`;
+    } else {
+      const items = tableOrdersMap[t.id] || [];
+      const pending = items.filter(it => it.status !== "Served").length;
+      div.className = `table-card ${items.length ? "active-order" : ""} ${selectedTableId === t.id ? "selected" : ""}`;
+      div.innerHTML = `<div class="table-title">${t.name}</div>
+        <div class="table-sub">${items.length ? `${items.length} આઇટમ (${pending} Pending)` : "ખાલી"}</div>
+        <div class="table-amt">₹${calcTotal(items)}</div>`;
+    }
+    div.onclick = () => { selectedTableId = t.id; renderTablesGrid(); renderCurrentTableOrders(); renderParcels(); };
     grid.appendChild(div);
   });
 }
 
-function renderMenuSelect() {
-  const sel = $("order-item-select");
+// મેનુ સિલેક્ટ (કેટેગરી મુજબ) - ટેબલ અને પાર્સલ બંને માટે
+function fillItemSelect(catId, itemId, typeId, priceId) {
+  const sel = $(itemId);
   const prev = sel.value;
-  const cat = $("order-cat-select").value;
+  const cat = $(catId).value;
   sel.innerHTML = `<option value="">-- આઇટમ પસંદ કરો --</option>`;
   menuItems.filter(m => !cat || String(m.cat) === cat).forEach(m => {
     const opt = document.createElement("option");
@@ -305,35 +385,43 @@ function renderMenuSelect() {
     sel.appendChild(opt);
   });
   if (prev) sel.value = prev;
-  syncPriceFromMenu();
+  syncPrice(itemId, typeId, priceId);
 }
-
-function syncPriceFromMenu() {
-  const m = menuItems.find(x => x.id === $("order-item-select").value);
+function syncPrice(itemId, typeId, priceId) {
+  const m = menuItems.find(x => x.id === $(itemId).value);
   if (!m) return;
-  $("order-price-input").value = $("order-type-select").value === "half" ? (m.halfPrice || 0) : (m.fullPrice || 0);
+  $(priceId).value = $(typeId).value === "half" ? (m.halfPrice || 0) : (m.fullPrice || 0);
 }
-$("order-cat-select").addEventListener("change", renderMenuSelect);
-$("order-item-select").addEventListener("change", syncPriceFromMenu);
-$("order-type-select").addEventListener("change", syncPriceFromMenu);
+[["order-cat-select","order-item-select","order-type-select","order-price-input"],
+ ["p-cat-select","p-item-select","p-type-select","p-price-input"]].forEach(([c, i, t, p]) => {
+  $(c).addEventListener("change", () => fillItemSelect(c, i, t, p));
+  $(i).addEventListener("change", () => syncPrice(i, t, p));
+  $(t).addEventListener("change", () => syncPrice(i, t, p));
+});
 
-// ઓર્ડર ઉમેરવો: arrayUnion થી બે ફોનમાંથી એકસાથે ઉમેરો તો પણ ઓર્ડર ગુમ ન થાય
+const newItem = (m, typeId, priceId, qtyId) => ({
+  id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+  name: m.name,
+  type: $(typeId).value,
+  price: Number($(priceId).value || 0),
+  qty: Math.max(1, Number($(qtyId).value || 1)),
+  status: "Pending"
+});
+
+// ટેબલ ઓર્ડર ઉમેરવો
 $("btn-add-order").addEventListener("click", async () => {
   const m = menuItems.find(x => x.id === $("order-item-select").value);
   if (!m) return alert("કૃપા કરીને મેનુમાંથી આઇટમ પસંદ કરો.");
-  const item = {
-    id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-    name: m.name,
-    type: $("order-type-select").value,
-    price: Number($("order-price-input").value || 0),
-    qty: Math.max(1, Number($("order-qty-input").value || 1)),
-    status: "Pending"
-  };
-  await setDoc(doc(db, "tableOrders", selectedTableId), { items: arrayUnion(item) }, { merge: true });
+  await setDoc(doc(db, "tableOrders", selectedTableId),
+    { items: arrayUnion(newItem(m, "order-type-select", "order-price-input", "order-qty-input")) }, { merge: true });
   $("order-qty-input").value = 1;
 });
 
 function renderCurrentTableOrders() {
+  const isParcel = selectedTableId === "PARCEL";
+  $("order-panel").style.display = isParcel ? "none" : "block";
+  $("parcel-view").style.display = isParcel ? "block" : "none";
+  if (isParcel) return;
   const tObj = TABLES.find(t => t.id === selectedTableId);
   $("selected-table-heading").textContent = `${tObj ? tObj.name : selectedTableId} - ઓર્ડર`;
   const items = tableOrdersMap[selectedTableId] || [];
@@ -368,7 +456,7 @@ $("btn-clear-table").addEventListener("click", async () => {
   await saveItems([]);
 });
 
-// Paid: બિલ સેવ અને ટેબલ ખાલી - બંને એકસાથે (writeBatch)
+// ટેબલ Paid: બિલ સેવ અને ટેબલ ખાલી - બંને એકસાથે
 $("btn-pay-bill").addEventListener("click", async () => {
   const items = tableOrdersMap[selectedTableId] || [];
   if (!items.length) return alert("આ ટેબલમાં કોઈ ઓર્ડર નથી.");
@@ -377,12 +465,9 @@ $("btn-pay-bill").addEventListener("click", async () => {
   const now = new Date();
   const batch = writeBatch(db);
   batch.set(doc(collection(db, "paidBills")), {
-    date: localDate(now),
-    day: now.toLocaleDateString("gu-IN", { weekday: "long" }),
+    date: localDate(now), day: dayName(now),
     tableName: tObj ? tObj.name : selectedTableId,
-    amount: total,
-    itemsCount: items.length,
-    createdAt: now.toISOString()
+    amount: total, itemsCount: items.length, createdAt: now.toISOString()
   });
   batch.set(doc(db, "tableOrders", selectedTableId), { items: [] });
   try {
@@ -391,6 +476,139 @@ $("btn-pay-bill").addEventListener("click", async () => {
   } catch (e) {
     alert("બિલ સેવ થયું નથી. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો.");
   }
+});
+
+// ================= પાર્સલ =================
+$("btn-new-parcel").addEventListener("click", async () => {
+  const name = $("np-name").value.trim();
+  const advance = Math.max(0, Number($("np-adv").value || 0));
+  const today = localDate();
+  const token = Math.max(0, ...parcels.filter(p => p.date === today).map(p => Number(p.token || 0))) + 1;
+  const ref = await addDoc(collection(db, "parcels"), {
+    token, name, advance, items: [], paid: false, delivered: false,
+    date: today, createdAt: new Date().toISOString()
+  });
+  selectedParcelId = ref.id;
+  $("np-name").value = "";
+  $("np-adv").value = "";
+});
+
+$("p-show-all").addEventListener("change", renderParcels);
+
+function renderParcels() {
+  const list = $("parcel-list");
+  const showAll = $("p-show-all").checked;
+  const arr = parcels.filter(p => showAll || !p.delivered);
+  list.innerHTML = arr.length ? "" : `<div class="table-sub">કોઈ પાર્સલ નથી</div>`;
+  arr.forEach(p => {
+    const total = calcTotal(p.items);
+    const adv = Number(p.advance || 0);
+    const div = document.createElement("div");
+    div.className = `parcel-card ${p.paid ? "paid" : "unpaid"} ${p.id === selectedParcelId ? "selected" : ""}`;
+    div.innerHTML = `<div class="table-title">#${esc(p.token)} ${esc(p.name || "")}</div>
+      <div class="table-sub">${(p.items || []).length} આઇટમ • કુલ ₹${total}</div>
+      <div class="table-sub">એડવાન્સ ₹${adv} • ${p.paid ? "Paid ✓" : "બાકી ₹" + Math.max(total - adv, 0)}</div>
+      ${p.delivered ? `<div class="table-sub">આપી દીધું</div>` : ""}`;
+    div.onclick = () => { selectedParcelId = p.id; renderParcels(); };
+    list.appendChild(div);
+  });
+  renderParcelDetail();
+}
+
+function renderParcelDetail() {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  const box = $("parcel-detail");
+  if (!p) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const items = p.items || [];
+  const total = calcTotal(items);
+  const adv = Number(p.advance || 0);
+  $("pd-heading").textContent = `પાર્સલ #${p.token} ${p.name || ""}`;
+  $("p-add-row").style.display = p.paid ? "none" : "block";
+  $("p-locked-note").style.display = p.paid ? "block" : "none";
+  const tbody = $("p-items-tbody");
+  tbody.innerHTML = "";
+  items.forEach((it, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(it.name)}</td><td>${it.type === "half" ? "હાફ" : "ફુલ"}</td>
+      <td>₹${esc(it.price)}</td><td>${esc(it.qty)}</td><td>₹${Number(it.price) * Number(it.qty)}</td>
+      <td>${p.paid ? "" : `<button class="btn-danger btn-sm">હટાવો</button>`}</td>`;
+    const b = tr.querySelector("button");
+    if (b) b.onclick = () => updateDoc(doc(db, "parcels", p.id), { items: items.filter((_, i) => i !== idx) });
+    tbody.appendChild(tr);
+  });
+  $("p-total").textContent = total;
+  $("p-adv-show").textContent = adv;
+  $("p-balance").textContent = Math.max(total - adv, 0);
+  if (document.activeElement !== $("p-adv-input")) $("p-adv-input").value = adv || "";
+  const pay = $("btn-p-pay");
+  if (p.paid) {
+    pay.className = "pay-green";
+    pay.textContent = "✓ પેમેન્ટ આવી ગયું (પાછું ખેંચવા ટેપ કરો)";
+  } else {
+    pay.className = "pay-red";
+    pay.textContent = `પેમેન્ટ બાકી: ₹${Math.max(total - adv, 0)} — Paid કરવા ટેપ કરો`;
+  }
+}
+
+$("btn-p-add").addEventListener("click", async () => {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  if (!p) return;
+  const m = menuItems.find(x => x.id === $("p-item-select").value);
+  if (!m) return alert("કૃપા કરીને મેનુમાંથી આઇટમ પસંદ કરો.");
+  await updateDoc(doc(db, "parcels", p.id), { items: arrayUnion(newItem(m, "p-type-select", "p-price-input", "p-qty-input")) });
+  $("p-qty-input").value = 1;
+});
+
+$("btn-p-adv").addEventListener("click", async () => {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  if (!p) return;
+  await updateDoc(doc(db, "parcels", p.id), { advance: Math.max(0, Number($("p-adv-input").value || 0)) });
+});
+
+// પેમેન્ટ: લાલ -> લીલું (અને પાછું). આવક માત્ર લીલું થાય ત્યારે જ ગણાય.
+$("btn-p-pay").addEventListener("click", async () => {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  if (!p) return;
+  const total = calcTotal(p.items);
+  const pref = doc(db, "parcels", p.id);
+  const batch = writeBatch(db);
+  if (!p.paid) {
+    if (!total) return alert("પહેલાં ઓર્ડર ઉમેરો.");
+    if (!confirm(`₹${total} નું પેમેન્ટ આવી ગયું છે?`)) return;
+    const now = new Date();
+    const bref = doc(collection(db, "paidBills"));
+    batch.set(bref, {
+      date: localDate(now), day: dayName(now),
+      tableName: `પાર્સલ #${p.token} ${p.name || ""}`.trim(),
+      amount: total, itemsCount: (p.items || []).length,
+      createdAt: now.toISOString(), parcelId: p.id
+    });
+    batch.update(pref, { paid: true, paidBillId: bref.id, paidAt: now.toISOString() });
+  } else {
+    if (!confirm("Paid પાછું ખેંચવું છે? (આવકમાંથી આ બિલ કાઢી નખાશે)")) return;
+    if (p.paidBillId) batch.delete(doc(db, "paidBills", p.paidBillId));
+    batch.update(pref, { paid: false, paidBillId: null, delivered: false });
+  }
+  try { await batch.commit(); }
+  catch (e) { alert("સેવ થયું નથી. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો."); }
+});
+
+$("btn-p-deliver").addEventListener("click", async () => {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  if (!p) return;
+  if (!p.paid) return alert("પેમેન્ટ બાકી છે. પહેલાં પેમેન્ટ કરો.");
+  await updateDoc(doc(db, "parcels", p.id), { delivered: !p.delivered });
+  if (!p.delivered) selectedParcelId = null;
+});
+
+$("btn-p-delete").addEventListener("click", async () => {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  if (!p) return;
+  if (p.paid) return alert("Paid પાર્સલ ડિલીટ ન થાય. પહેલાં લીલા બટનથી Paid પાછું ખેંચો.");
+  if (!confirm("આ પાર્સલ ડિલીટ કરવું છે?")) return;
+  await deleteDoc(doc(db, "parcels", p.id));
+  selectedParcelId = null;
 });
 
 // Menu
@@ -438,7 +656,7 @@ $("btn-add-expense").addEventListener("click", async () => {
   const title = $("exp-title-input").value.trim();
   const amount = Number($("exp-amt-input").value || 0);
   if (!title || amount <= 0) return alert("ખર્ચની વિગત અને સાચી રકમ લખો.");
-  const day = new Date(date + "T00:00:00").toLocaleDateString("gu-IN", { weekday: "long" });
+  const day = dayName(new Date(date + "T00:00:00"));
   await addDoc(collection(db, "expenses"), { date, day, title, amount });
   $("exp-title-input").value = "";
   $("exp-amt-input").value = "";
