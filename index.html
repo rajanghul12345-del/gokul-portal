@@ -16,6 +16,7 @@ body{background:var(--bg);color:var(--text);padding-bottom:40px}
 .field label,.lbl{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px}
 input,select{width:100%;padding:10px 12px;border:1px solid #d9cbbb;border-radius:8px;font-size:.95rem;background:#fff;color:var(--text)}
 button{cursor:pointer;border:none;border-radius:8px;padding:10px 14px;font-size:.92rem;font-weight:600}
+button:disabled{opacity:.6;cursor:wait}
 .btn-primary{background:var(--primary);color:#fff;width:100%}
 .btn-accent{background:var(--accent);color:#fff}
 .btn-outline{background:#fff;border:1px solid #d9cbbb;color:var(--text)}
@@ -57,6 +58,7 @@ th{background:#f8f1e9}
 .pay-green{background:var(--ok);color:#fff;width:100%;padding:14px;font-size:1rem}
 .chk{display:flex;align-items:center;gap:8px;font-size:.88rem;margin-bottom:10px}
 .chk input{width:auto}
+.hint{font-size:.82rem;color:var(--muted);margin-top:6px;min-height:18px}
 </style>
 </head>
 <body>
@@ -87,8 +89,10 @@ th{background:#f8f1e9}
     <button class="tab-btn active" data-tab="tables-tab">ટેબલ અને ઓર્ડર</button>
     <button class="tab-btn" data-tab="menu-tab">મેનુ (હાફ/ફુલ ભાવ)</button>
     <button class="tab-btn" data-tab="expense-tab">દૈનિક ખર્ચ</button>
-    <button class="tab-btn" data-tab="monthly-tab">માસિક હિસાબ અને CSV</button>
+    <button class="tab-btn" data-tab="monthly-tab">માસિક હિસાબ, CSV અને PDF</button>
   </div>
+
+  <datalist id="menu-names"></datalist>
 
   <div class="container">
     <div id="tables-tab" class="section active">
@@ -97,7 +101,11 @@ th{background:#f8f1e9}
       <!-- ટેબલ ઓર્ડર -->
       <div class="panel" id="order-panel">
         <h3 id="selected-table-heading">ટેબલ ૧ - ઓર્ડર</h3>
-        <div class="row">
+        <div class="actions" style="margin-bottom:10px">
+          <button class="mode-btn btn-sm btn-primary" data-group="o" data-mode="menu" style="width:auto">📋 મેનુમાંથી પસંદ કરો</button>
+          <button class="mode-btn btn-sm btn-outline" data-group="o" data-mode="quick" style="width:auto">⌨️ સીધી એન્ટ્રી</button>
+        </div>
+        <div class="row" id="o-menu">
           <div><span class="lbl">કેટેગરી</span><select id="order-cat-select"></select></div>
           <div><span class="lbl">મેનુ આઇટમ</span><select id="order-item-select"></select></div>
           <div><span class="lbl">પ્રકાર</span>
@@ -106,6 +114,16 @@ th{background:#f8f1e9}
           <div><span class="lbl">નંગ (Qty)</span><input type="number" id="order-qty-input" value="1" min="1" step="1" /></div>
           <div><button class="btn-accent" id="btn-add-order" style="width:100%">ઓર્ડર ઉમેરો</button></div>
         </div>
+        <div class="row" id="o-quick" style="display:none">
+          <div style="flex:2 1 220px"><span class="lbl">આઇટમનું નામ (દા.ત. મંચુરિયન સુપ ફુલ)</span>
+            <input type="text" id="q-name" list="menu-names" placeholder="નામ લખો" autocomplete="off" /></div>
+          <div><span class="lbl">પ્રકાર</span>
+            <select id="q-type"><option value="full">ફુલ (Full)</option><option value="half">હાફ (Half)</option></select></div>
+          <div><span class="lbl">ભાવ (₹)</span><input type="number" id="q-price" min="0" step="1" /></div>
+          <div><span class="lbl">નંગ (Qty)</span><input type="number" id="q-qty" value="1" min="1" step="1" /></div>
+          <div><button class="btn-accent" id="btn-q-add" style="width:100%">ઓર્ડર ઉમેરો</button></div>
+        </div>
+        <div class="hint" id="q-hint"></div>
         <table>
           <thead><tr><th>આઇટમ</th><th>હાફ/ફુલ</th><th>ભાવ</th><th>નંગ</th><th>કુલ</th><th>સ્થિતિ</th><th>ક્રિયા</th></tr></thead>
           <tbody id="order-items-tbody"></tbody>
@@ -139,7 +157,11 @@ th{background:#f8f1e9}
         <div class="panel" id="parcel-detail" style="display:none">
           <h3 id="pd-heading">પાર્સલ</h3>
           <div id="p-add-row">
-            <div class="row">
+            <div class="actions" style="margin-bottom:10px">
+              <button class="mode-btn btn-sm btn-primary" data-group="p" data-mode="menu" style="width:auto">📋 મેનુમાંથી પસંદ કરો</button>
+              <button class="mode-btn btn-sm btn-outline" data-group="p" data-mode="quick" style="width:auto">⌨️ સીધી એન્ટ્રી</button>
+            </div>
+            <div class="row" id="p-menu">
               <div><span class="lbl">કેટેગરી</span><select id="p-cat-select"></select></div>
               <div><span class="lbl">મેનુ આઇટમ</span><select id="p-item-select"></select></div>
               <div><span class="lbl">પ્રકાર</span>
@@ -148,6 +170,16 @@ th{background:#f8f1e9}
               <div><span class="lbl">નંગ (Qty)</span><input type="number" id="p-qty-input" value="1" min="1" step="1" /></div>
               <div><button class="btn-accent" id="btn-p-add" style="width:100%">ઓર્ડર ઉમેરો</button></div>
             </div>
+            <div class="row" id="p-quick" style="display:none">
+              <div style="flex:2 1 220px"><span class="lbl">આઇટમનું નામ (દા.ત. મંચુરિયન સુપ ફુલ)</span>
+                <input type="text" id="pq-name" list="menu-names" placeholder="નામ લખો" autocomplete="off" /></div>
+              <div><span class="lbl">પ્રકાર</span>
+                <select id="pq-type"><option value="full">ફુલ (Full)</option><option value="half">હાફ (Half)</option></select></div>
+              <div><span class="lbl">ભાવ (₹)</span><input type="number" id="pq-price" min="0" step="1" /></div>
+              <div><span class="lbl">નંગ (Qty)</span><input type="number" id="pq-qty" value="1" min="1" step="1" /></div>
+              <div><button class="btn-accent" id="btn-pq-add" style="width:100%">ઓર્ડર ઉમેરો</button></div>
+            </div>
+            <div class="hint" id="pq-hint"></div>
           </div>
           <div id="p-locked-note" class="table-sub" style="display:none;margin-top:8px">Paid થયેલા પાર્સલમાં ફેરફાર માટે પહેલાં લીલા બટન પર ટેપ કરી Paid પાછું ખેંચો.</div>
           <table>
@@ -208,6 +240,7 @@ th{background:#f8f1e9}
         <div class="row" style="margin-bottom:12px">
           <div><span class="lbl">મહિનો પસંદ કરો</span><input type="month" id="month-filter-input" /></div>
           <div><button class="btn-primary" id="btn-export-csv">CSV ડાઉનલોડ કરો</button></div>
+          <div><button class="btn-accent" id="btn-export-pdf" style="width:100%">PDF ડાઉનલોડ કરો</button></div>
         </div>
         <div class="summary-bar" style="margin-top:0;border-top:none;padding-top:0;margin-bottom:12px">
           <div>કુલ Paid આવક: ₹<span id="month-income">0</span></div>
@@ -223,6 +256,8 @@ th{background:#f8f1e9}
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
@@ -258,6 +293,7 @@ const calcTotal = items => (items || []).reduce((s, it) => s + Number(it.price) 
 const saveItems = (items) => setDoc(doc(db, "tableOrders", selectedTableId), { items });
 const catOptions = () => Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 const dayName = d => d.toLocaleDateString("gu-IN", { weekday: "long" });
+const uid = () => Date.now().toString() + Math.random().toString(36).slice(2, 6);
 
 const todayStr = localDate();
 $("exp-date-input").value = todayStr;
@@ -318,12 +354,26 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
+// મેનુમાંથી / સીધી એન્ટ્રી સ્વિચ (ટેબલ "o" અને પાર્સલ "p")
+document.querySelectorAll(".mode-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    const g = b.dataset.group;
+    const quick = b.dataset.mode === "quick";
+    $(g + "-menu").style.display = quick ? "none" : "flex";
+    $(g + "-quick").style.display = quick ? "flex" : "none";
+    document.querySelectorAll(`.mode-btn[data-group="${g}"]`).forEach(x => {
+      x.className = "mode-btn btn-sm " + (x === b ? "btn-primary" : "btn-outline");
+    });
+  });
+});
+
 function startLiveListeners() {
   unsubs.push(onSnapshot(collection(db, "menu"), snap => {
     menuItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     menuItems.sort((a, b) => Number(a.cat || 99) - Number(b.cat || 99) || (a.name || "").localeCompare(b.name || ""));
     fillItemSelect("order-cat-select", "order-item-select", "order-type-select", "order-price-input");
     fillItemSelect("p-cat-select", "p-item-select", "p-type-select", "p-price-input");
+    $("menu-names").innerHTML = menuItems.map(m => `<option value="${esc(m.name)}"></option>`).join("");
     renderMenuList();
   }));
   unsubs.push(onSnapshot(collection(db, "tableOrders"), snap => {
@@ -400,15 +450,82 @@ function syncPrice(itemId, typeId, priceId) {
 });
 
 const newItem = (m, typeId, priceId, qtyId) => ({
-  id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-  name: m.name,
-  type: $(typeId).value,
+  id: uid(), name: m.name, type: $(typeId).value,
   price: Number($(priceId).value || 0),
   qty: Math.max(1, Number($(qtyId).value || 1)),
   status: "Pending"
 });
 
-// ટેબલ ઓર્ડર ઉમેરવો
+// ================= સીધી એન્ટ્રી =================
+// "મંચુરિયન સુપ ફુલ" લખો તો નામ, ફુલ/હાફ અને ભાવ આપોઆપ મળે
+function parseQuick(txt, typeVal) {
+  let name = txt.trim(), type = typeVal, hadSuffix = false;
+  const m = name.match(/^(.*?)\s+(ફુલ|ફૂલ|full|હાફ|half)$/i);
+  if (m && m[1].trim()) {
+    name = m[1].trim();
+    type = /હાફ|half/i.test(m[2]) ? "half" : "full";
+    hadSuffix = true;
+  }
+  return { name, type, hadSuffix };
+}
+function findMenu(name) {
+  const n = name.trim().toLowerCase();
+  if (!n) return null;
+  const exact = menuItems.find(m => (m.name || "").trim().toLowerCase() === n);
+  if (exact) return exact;
+  const part = menuItems.filter(m => (m.name || "").toLowerCase().includes(n));
+  return part.length === 1 ? part[0] : null;
+}
+function wireQuick(p) {
+  const nameEl = $(p + "-name"), typeEl = $(p + "-type"), priceEl = $(p + "-price"), hint = $(p + "-hint");
+  const refresh = fromInput => {
+    const parsed = parseQuick(nameEl.value, typeEl.value);
+    if (fromInput && parsed.hadSuffix) typeEl.value = parsed.type;
+    const m = findMenu(parsed.name);
+    if (m) {
+      const price = typeEl.value === "half" ? (m.halfPrice || 0) : (m.fullPrice || 0);
+      priceEl.value = price;
+      hint.textContent = `મેનુ: ${m.name} — ${typeEl.value === "half" ? "હાફ" : "ફુલ"} ₹${price}`;
+    } else {
+      hint.textContent = parsed.name ? "મેનુમાં મળ્યું નથી — ભાવ જાતે લખો." : "";
+    }
+  };
+  nameEl.addEventListener("input", () => refresh(true));
+  typeEl.addEventListener("change", () => refresh(false));
+}
+function readQuick(p) {
+  const parsed = parseQuick($(p + "-name").value, $(p + "-type").value);
+  if (!parsed.name) { alert("આઇટમનું નામ લખો."); return null; }
+  const m = findMenu(parsed.name);
+  const price = Number($(p + "-price").value || 0);
+  if (price <= 0 && !confirm("ભાવ ₹0 છે. છતાં ઉમેરવું છે?")) return null;
+  return {
+    id: uid(), name: m ? m.name : parsed.name, type: $(p + "-type").value, price,
+    qty: Math.max(1, Number($(p + "-qty").value || 1)), status: "Pending"
+  };
+}
+function resetQuick(p) {
+  $(p + "-name").value = ""; $(p + "-price").value = ""; $(p + "-qty").value = 1; $(p + "-hint").textContent = "";
+}
+wireQuick("q");
+wireQuick("pq");
+
+$("btn-q-add").addEventListener("click", async () => {
+  const item = readQuick("q");
+  if (!item) return;
+  await setDoc(doc(db, "tableOrders", selectedTableId), { items: arrayUnion(item) }, { merge: true });
+  resetQuick("q");
+});
+$("btn-pq-add").addEventListener("click", async () => {
+  const p = parcels.find(x => x.id === selectedParcelId);
+  if (!p) return;
+  const item = readQuick("pq");
+  if (!item) return;
+  await updateDoc(doc(db, "parcels", p.id), { items: arrayUnion(item) });
+  resetQuick("pq");
+});
+
+// ટેબલ ઓર્ડર ઉમેરવો (મેનુમાંથી)
 $("btn-add-order").addEventListener("click", async () => {
   const m = menuItems.find(x => x.id === $("order-item-select").value);
   if (!m) return alert("કૃપા કરીને મેનુમાંથી આઇટમ પસંદ કરો.");
@@ -676,7 +793,7 @@ function renderExpenses() {
   });
 }
 
-// Monthly & CSV
+// Monthly, CSV & PDF
 function getFilteredMonthRows() {
   const ym = $("month-filter-input").value || todayStr.slice(0, 7);
   const rows = [];
@@ -723,6 +840,54 @@ $("btn-export-csv").addEventListener("click", () => {
   a.download = `gokul-restaurant-${ym}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+});
+
+// PDF ડાઉનલોડ (ગુજરાતી અક્ષરો બરાબર આવે તે માટે પેજને ઇમેજ બનાવી PDF માં મૂકાય છે)
+$("btn-export-pdf").addEventListener("click", async () => {
+  if (!window.html2canvas || !window.jspdf) return alert("PDF લાઇબ્રેરી લોડ થઈ નથી. ઇન્ટરનેટ તપાસીને પેજ રિફ્રેશ કરો.");
+  const btn = $("btn-export-pdf");
+  const ym = $("month-filter-input").value || todayStr.slice(0, 7);
+  const { rows, income, expense, net } = getFilteredMonthRows();
+  const th = "border:1px solid #999;padding:6px;text-align:left;background:#f3ece4";
+  const td = "border:1px solid #ccc;padding:6px";
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#000;padding:24px";
+  wrap.innerHTML = `
+    <h2 style="margin-bottom:4px">ગોકુલ રેસ્ટોરન્ટ - માસિક હિસાબ</h2>
+    <div style="margin-bottom:10px">મહિનો: ${esc(ym)}</div>
+    <div style="margin-bottom:12px;font-weight:700">કુલ Paid આવક: ₹${income} &nbsp;|&nbsp; કુલ ખર્ચ: ₹${expense} &nbsp;|&nbsp; ચોખ્ખો હિસાબ: ₹${net}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:0">
+      <thead><tr><th style="${th}">તારીખ</th><th style="${th}">વાર</th><th style="${th}">પ્રકાર</th><th style="${th}">વિગત / ટેબલ</th><th style="${th}">રકમ (₹)</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td style="${td}">${esc(r.date)}</td><td style="${td}">${esc(r.day)}</td><td style="${td}">${esc(r.type)}</td><td style="${td}">${esc(r.detail)}</td><td style="${td}">${r.amount >= 0 ? "₹" + r.amount : "-₹" + Math.abs(r.amount)}</td></tr>`).join("")}</tbody>
+    </table>`;
+  document.body.appendChild(wrap);
+  btn.disabled = true;
+  btn.textContent = "PDF બની રહી છે...";
+  try {
+    const canvas = await window.html2canvas(wrap, { scale: 1.5, backgroundColor: "#ffffff" });
+    const pdf = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    const pageHpx = Math.floor(canvas.width * ph / pw);
+    let y = 0, first = true;
+    while (y < canvas.height) {
+      const sliceH = Math.min(pageHpx, canvas.height - y);
+      const part = document.createElement("canvas");
+      part.width = canvas.width;
+      part.height = sliceH;
+      part.getContext("2d").drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+      if (!first) pdf.addPage();
+      first = false;
+      pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pw, sliceH * pw / canvas.width);
+      y += sliceH;
+    }
+    pdf.save(`gokul-restaurant-${ym}.pdf`);
+  } catch (e) {
+    alert("PDF બની નથી. ફરી પ્રયત્ન કરો.");
+  } finally {
+    wrap.remove();
+    btn.disabled = false;
+    btn.textContent = "PDF ડાઉનલોડ કરો";
+  }
 });
 </script>
 </body>
