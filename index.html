@@ -51,7 +51,7 @@ th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
 th{background:#f8f1e9}
 .badge-served{background:#e3f1df;color:#3d6b36;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
 .badge-pending{background:#fbeccb;color:#8a5a14;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
-.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .summary-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:2px dashed var(--border);font-weight:700}
 .cat-header{background:var(--pl);color:var(--primary);padding:7px 12px;border-radius:8px;font-weight:700;margin:14px 0 6px;font-size:.92rem}
 .pay-red{background:var(--danger);color:#fff;width:100%;padding:14px;font-size:1rem}
@@ -59,6 +59,16 @@ th{background:#f8f1e9}
 .chk{display:flex;align-items:center;gap:8px;font-size:.88rem;margin-bottom:10px}
 .chk input{width:auto}
 .hint{font-size:.82rem;color:var(--muted);margin-top:6px;min-height:18px}
+.prio-title{font-weight:700;color:var(--primary);margin:16px 0 8px;font-size:1rem}
+.prio-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.prio-card.common{border:2px solid var(--accent);background:#fdf3e7}
+.prio-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+.prio-name{font-weight:700;font-size:1.02rem}
+.tag-combine{background:var(--accent);color:#fff;padding:2px 10px;border-radius:999px;font-size:.76rem;font-weight:700}
+.prio-total{font-weight:700;color:var(--primary);margin-bottom:6px}
+.prio-row{font-size:.9rem;padding:4px 0;border-top:1px dashed var(--border)}
+.prio-row.first{font-weight:700}
+.prio-num{display:inline-block;min-width:22px;font-weight:700;color:var(--primary)}
 </style>
 </head>
 <body>
@@ -87,6 +97,7 @@ th{background:#f8f1e9}
 
   <div class="nav-tabs">
     <button class="tab-btn active" data-tab="tables-tab">ટેબલ અને ઓર્ડર</button>
+    <button class="tab-btn" id="tab-priority" data-tab="priority-tab">🍳 ઓર્ડર પ્રાયોરિટી</button>
     <button class="tab-btn" data-tab="menu-tab">મેનુ (હાફ/ફુલ ભાવ)</button>
     <button class="tab-btn" data-tab="expense-tab">દૈનિક ખર્ચ</button>
     <button class="tab-btn" data-tab="monthly-tab">માસિક હિસાબ, CSV અને PDF</button>
@@ -181,9 +192,9 @@ th{background:#f8f1e9}
             </div>
             <div class="hint" id="pq-hint"></div>
           </div>
-          <div id="p-locked-note" class="table-sub" style="display:none;margin-top:8px">Paid થયેલા પાર્સલમાં ફેરફાર માટે પહેલાં લીલા બટન પર ટેપ કરી Paid પાછું ખેંચો.</div>
+          <div id="p-locked-note" class="table-sub" style="display:none;margin-top:8px">Paid થયેલા પાર્સલમાં આઇટમ ઉમેરવા/હટાવવા માટે પહેલાં લીલા બટન પર ટેપ કરી Paid પાછું ખેંચો.</div>
           <table>
-            <thead><tr><th>આઇટમ</th><th>હાફ/ફુલ</th><th>ભાવ</th><th>નંગ</th><th>કુલ</th><th>ક્રિયા</th></tr></thead>
+            <thead><tr><th>આઇટમ</th><th>હાફ/ફુલ</th><th>ભાવ</th><th>નંગ</th><th>કુલ</th><th>સ્થિતિ / ક્રિયા</th></tr></thead>
             <tbody id="p-items-tbody"></tbody>
           </table>
           <div class="summary-bar">
@@ -202,6 +213,15 @@ th{background:#f8f1e9}
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- ઓર્ડર પ્રાયોરિટી -->
+    <div id="priority-tab" class="section">
+      <div class="panel">
+        <h3>🍳 ઓર્ડર પ્રાયોરિટી (બધા ટેબલ + પાર્સલ, ફક્ત Pending આઇટમ)</h3>
+        <div class="hint" style="margin-top:0">કુલ ગણતરીમાં હાફ = ૦.૫ ફુલ. દરેક યાદીમાં નંબર ૧ = સૌથી પહેલો ઓર્ડર. નામ એકસરખું હોય તો જ આઇટમ ભેગી ગણાય.</div>
+      </div>
+      <div id="priority-body"></div>
     </div>
 
     <div id="menu-tab" class="section">
@@ -351,6 +371,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.classList.add("active");
     $(btn.dataset.tab).classList.add("active");
     if (btn.dataset.tab === "monthly-tab") renderMonthly();
+    if (btn.dataset.tab === "priority-tab") renderPriority();
   });
 });
 
@@ -379,11 +400,11 @@ function startLiveListeners() {
   unsubs.push(onSnapshot(collection(db, "tableOrders"), snap => {
     tableOrdersMap = {};
     snap.docs.forEach(d => { tableOrdersMap[d.id] = d.data().items || []; });
-    renderTablesGrid(); renderCurrentTableOrders();
+    renderTablesGrid(); renderCurrentTableOrders(); renderPriority();
   }));
   unsubs.push(onSnapshot(query(collection(db, "parcels"), orderBy("createdAt", "asc")), snap => {
     parcels = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderTablesGrid(); renderParcels();
+    renderTablesGrid(); renderParcels(); renderPriority();
   }));
   unsubs.push(onSnapshot(query(collection(db, "expenses"), orderBy("date", "desc")), snap => {
     expensesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -646,12 +667,20 @@ function renderParcelDetail() {
   const tbody = $("p-items-tbody");
   tbody.innerHTML = "";
   items.forEach((it, idx) => {
+    const served = it.status === "Served";
     const tr = document.createElement("tr");
     tr.innerHTML = `<td>${esc(it.name)}</td><td>${it.type === "half" ? "હાફ" : "ફુલ"}</td>
       <td>₹${esc(it.price)}</td><td>${esc(it.qty)}</td><td>₹${Number(it.price) * Number(it.qty)}</td>
-      <td>${p.paid ? "" : `<button class="btn-danger btn-sm">હટાવો</button>`}</td>`;
-    const b = tr.querySelector("button");
-    if (b) b.onclick = () => updateDoc(doc(db, "parcels", p.id), { items: items.filter((_, i) => i !== idx) });
+      <td class="actions">
+        <span class="${served ? "badge-served" : "badge-pending"}">${served ? "Served" : "Pending"}</span>
+        <button class="btn-outline btn-sm" data-toggle>${served ? "Pending" : "Served"}</button>
+        ${p.paid ? "" : `<button class="btn-danger btn-sm" data-del>હટાવો</button>`}
+      </td>`;
+    tr.querySelector("[data-toggle]").onclick = () => updateDoc(doc(db, "parcels", p.id), {
+      items: items.map((x, i) => i === idx ? { ...x, status: served ? "Pending" : "Served" } : x)
+    });
+    const del = tr.querySelector("[data-del]");
+    if (del) del.onclick = () => updateDoc(doc(db, "parcels", p.id), { items: items.filter((_, i) => i !== idx) });
     tbody.appendChild(tr);
   });
   $("p-total").textContent = total;
@@ -727,6 +756,129 @@ $("btn-p-delete").addEventListener("click", async () => {
   await deleteDoc(doc(db, "parcels", p.id));
   selectedParcelId = null;
 });
+
+// ================= ઓર્ડર પ્રાયોરિટી =================
+const fmt = n => String(+Number(n).toFixed(2));
+const hhmm = ts => ts ? new Date(ts).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—";
+const ago = ts => {
+  if (!ts) return "";
+  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (m < 1) return "(હમણાં)";
+  if (m < 60) return `(${m} મિનિટ પહેલાં)`;
+  return `(${Math.floor(m / 60)} કલાક ${m % 60} મિનિટ પહેલાં)`;
+};
+// આઇટમ ઉમેર્યાનો સમય આઇટમ id ના પહેલા 13 આંકડામાં હોય છે
+const itemTs = it => Number(String(it.id || "").slice(0, 13)) || 0;
+const BIG = Number.MAX_SAFE_INTEGER;
+const tsv = x => x.ts || BIG;
+
+function collectPending() {
+  const out = [];
+  TABLES.filter(t => t.id !== "PARCEL").forEach(t => {
+    (tableOrdersMap[t.id] || []).forEach(it => {
+      if (it.status !== "Served") out.push({
+        key: "T:" + t.id, label: t.name, name: String(it.name || ""),
+        type: it.type, qty: Number(it.qty) || 1, ts: itemTs(it)
+      });
+    });
+  });
+  parcels.filter(p => !p.delivered).forEach(p => {
+    (p.items || []).forEach(it => {
+      if (it.status !== "Served") out.push({
+        key: "P:" + p.id, label: `પાર્સલ #${p.token} ${p.name || ""}`.trim(), name: String(it.name || ""),
+        type: it.type, qty: Number(it.qty) || 1, ts: itemTs(it)
+      });
+    });
+  });
+  return out;
+}
+
+async function markOrderServed(key) {
+  const kind = key.slice(0, 1), id = key.slice(2);
+  const mark = items => (items || []).map(x => ({ ...x, status: "Served" }));
+  if (kind === "T") await setDoc(doc(db, "tableOrders", id), { items: mark(tableOrdersMap[id]) });
+  else {
+    const p = parcels.find(x => x.id === id);
+    if (p) await updateDoc(doc(db, "parcels", id), { items: mark(p.items) });
+  }
+}
+
+function renderPriority() {
+  const body = $("priority-body");
+  if (!body) return;
+  const pending = collectPending();
+  $("tab-priority").textContent = pending.length ? `🍳 ઓર્ડર પ્રાયોરિટી (${pending.length})` : "🍳 ઓર્ડર પ્રાયોરિટી";
+  if (!pending.length) {
+    body.innerHTML = `<div class="panel"><div class="table-sub">કોઈ Pending ઓર્ડર નથી 🎉</div></div>`;
+    return;
+  }
+
+  // આઇટમ મુજબ ગ્રુપ
+  const groups = new Map();
+  pending.forEach(x => {
+    const k = x.name.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!groups.has(k)) groups.set(k, { name: x.name, full: 0, half: 0, rows: [] });
+    const g = groups.get(k);
+    if (x.type === "half") g.half += x.qty; else g.full += x.qty;
+    g.rows.push(x);
+  });
+  const gArr = [...groups.values()].map(g => {
+    g.rows.sort((a, b) => tsv(a) - tsv(b));
+    g.first = tsv(g.rows[0]);
+    g.orders = new Set(g.rows.map(r => r.key)).size;
+    g.eq = g.full + g.half * 0.5;
+    return g;
+  }).sort((a, b) => a.first - b.first);
+  const common = gArr.filter(g => g.orders > 1);
+  const single = gArr.filter(g => g.orders === 1);
+
+  const groupCard = (g, isCommon) => `
+    <div class="prio-card ${isCommon ? "common" : ""}">
+      <div class="prio-head">
+        <span class="prio-name">${esc(g.name)}</span>
+        ${isCommon ? `<span class="tag-combine">એકસાથે બનાવો</span>` : ""}
+      </div>
+      <div class="prio-total">કુલ: ${fmt(g.eq)} ફુલ <span class="table-sub">(ફુલ ${fmt(g.full)} + હાફ ${fmt(g.half)})</span></div>
+      ${g.rows.map((r, i) => `<div class="prio-row ${i === 0 ? "first" : ""}">
+        <span class="prio-num">${i + 1}.</span>${esc(r.label)} — ${r.type === "half" ? "હાફ" : "ફુલ"} ×${r.qty}
+        <span class="table-sub">${hhmm(r.ts)} ${ago(r.ts)}</span></div>`).join("")}
+    </div>`;
+
+  // ઓર્ડર મુજબ ક્રમ (પહેલા આવેલો પહેલો)
+  const ordMap = new Map();
+  pending.forEach(x => {
+    if (!ordMap.has(x.key)) ordMap.set(x.key, { key: x.key, label: x.label, items: [] });
+    ordMap.get(x.key).items.push(x);
+  });
+  const ords = [...ordMap.values()].map(o => {
+    o.items.sort((a, b) => tsv(a) - tsv(b));
+    o.first = tsv(o.items[0]);
+    return o;
+  }).sort((a, b) => a.first - b.first);
+
+  const orderCard = (o, i) => `
+    <div class="prio-card">
+      <div class="prio-head">
+        <span class="prio-name"><span class="prio-num">${i + 1}.</span>${esc(o.label)}</span>
+        <span class="table-sub" style="margin:0">પહેલી આઇટમ: ${hhmm(o.first === BIG ? 0 : o.first)} ${ago(o.first === BIG ? 0 : o.first)}</span>
+      </div>
+      ${o.items.map(r => `<div class="prio-row">${esc(r.name)} — ${r.type === "half" ? "હાફ" : "ફુલ"} ×${r.qty}</div>`).join("")}
+      <div style="margin-top:8px"><button class="btn-outline btn-sm" data-served="${esc(o.key)}">✓ બધું Served</button></div>
+    </div>`;
+
+  body.innerHTML =
+    (common.length ? `<div class="prio-title">🔥 કોમન આઇટમ - એકસાથે બનાવી શકાય</div>${common.map(g => groupCard(g, true)).join("")}` : "") +
+    (single.length ? `<div class="prio-title">બાકીની આઇટમ (પહેલા આવેલી પહેલા)</div>${single.map(g => groupCard(g, false)).join("")}` : "") +
+    `<div class="prio-title">📋 ઓર્ડર ક્રમ - શેફને પહેલાં કયો ઓર્ડર આપવો</div>${ords.map(orderCard).join("")}`;
+
+  body.querySelectorAll("[data-served]").forEach(b => {
+    b.onclick = () => {
+      const o = ordMap.get(b.dataset.served);
+      if (o && confirm(`${o.label} ની બધી આઇટમ Served કરવી છે?`)) markOrderServed(o.key);
+    };
+  });
+}
+setInterval(renderPriority, 30000);
 
 // Menu
 $("btn-add-menu").addEventListener("click", async () => {
